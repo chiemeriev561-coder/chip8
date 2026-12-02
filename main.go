@@ -27,3 +27,7 @@ func NewChip8() *chip8 {
 	copy(c.memory[0x50:], fontset)
 	return c
 }
+
+func (c *chip8) LoadROM(data []byte) {
+	copy(c.memory[0x200:], data)
+}
