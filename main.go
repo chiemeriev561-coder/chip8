@@ -14,5 +14,16 @@ type chip8 struct {
 func NewChip8() *chip8 {
 	c := &chip8{}
 	c.pc = 0x200 //finger starts at 0x200 where game starts
+	// The 16 font pictures, 5 bytes each
+	fontset := []byte{
+		0xF0, 0x90, 0x90, 0x90, 0xF0, // 0
+		0x20, 0x60, 0x20, 0x20, 0x70, // 1
+		0xF0, 0x10, 0xF0, 0x80, 0xF0, // 2
+		0xF0, 0x10, 0xF0, 0x10, 0xF0, // 3
+		// ... and so on for 4, 5, 6, 7, 8, 9, A, B, C, D, E, F
+	}
+
+	// Copy them into Memory starting at 0x50
+	copy(c.memory[0x50:], fontset)
 	return c
 }
