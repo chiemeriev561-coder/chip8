@@ -1,4 +1,6 @@
-package main
+ package main
+
+import "fmt"
 
 type chip8 struct {
 	memory  [4096]byte
@@ -7,23 +9,33 @@ type chip8 struct {
 	pc      uint16
 	stack   [16]uint16
 	sp      byte
-	Display [64 * 32]byte
+	display [64 * 32]byte
 	keypad  [16]bool
 }
 
 func NewChip8() *chip8 {
 	c := &chip8{}
-	c.pc = 0x200 //finger starts at 0x200 where game starts
-	// The 16 font pictures, 5 bytes each
+	c.pc = 0x200
+
 	fontset := []byte{
 		0xF0, 0x90, 0x90, 0x90, 0xF0, // 0
 		0x20, 0x60, 0x20, 0x20, 0x70, // 1
 		0xF0, 0x10, 0xF0, 0x80, 0xF0, // 2
 		0xF0, 0x10, 0xF0, 0x10, 0xF0, // 3
-		// ... and so on for 4, 5, 6, 7, 8, 9, A, B, C, D, E, F
+		0x90, 0x90, 0xF0, 0x10, 0x10, // 4
+		0xF0, 0x80, 0xF0, 0x10, 0xF0, // 5
+		0xF0, 0x80, 0xF0, 0x90, 0xF0, // 6
+		0xF0, 0x10, 0x20, 0x40, 0x40, // 7
+		0xF0, 0x90, 0xF0, 0x90, 0xF0, // 8
+		0xF0, 0x90, 0xF0, 0x10, 0xF0, // 9
+		0xF0, 0x90, 0xF0, 0x90, 0x90, // A
+		0xE0, 0x90, 0xE0, 0x90, 0xE0, // B
+		0xF0, 0x80, 0x80, 0x80, 0xF0, // C
+		0xE0, 0x90, 0x90, 0x90, 0xE0, // D
+		0xF0, 0x80, 0xF0, 0x80, 0xF0, // E
+		0xF0, 0x80, 0xF0, 0x80, 0x80, // F
 	}
 
-	// Copy them into Memory starting at 0x50
 	copy(c.memory[0x50:], fontset)
 	return c
 }
@@ -33,23 +45,50 @@ func (c *chip8) LoadROM(data []byte) {
 }
 
 func (c *chip8) Cycle() {
-    // FETCH: Read 2 numbers at PC and combine them into one instruction
-    opcode := uint16(c.memory[c.pc])<<8 | uint16(c.memory[c.pc+1])
-    c.pc += 2
+	// FETCH
+	opcode := uint16(c.memory[c.pc])<<8 | uint16(c.memory[c.pc+1])
+	c.pc += 2
 
+	// DECODE
+	x := (opcode & 0x0F00) >> 8
+	y := (opcode & 0x00F0) >> 4
+	n := opcode & 0x000F
+	nn := byte(opcode & 0x00FF)
+	nnn := opcode & 0x0FFF
 
-}
+	// EXECUTE
+	switch opcode & 0xF000 {
+	case 0x1000: // 1NNN: Jump to address NNN
+		c.pc = nnn
 
+	case 0x6000: // 6XNN: Set Vx = NN
+		c.v[x] = nn
 
-func (c *Chip8) Cycle() {
-    // FETCH
-    opcode := uint16(c.Memory[c.PC])<<8 | uint16(c.Memory[c.PC+1])
-    c.PC += 2
+	case 0x7000: // 7XNN: Set Vx = Vx + NN (carry flag unchanged)
+		c.v[x] += nn
 
-    // DECODE
-    x   := (opcode & 0x0F00) >> 8
-    y   := (opcode & 0x00F0) >> 4
-    n   := opcode & 0x000F
-    nn  := byte(opcode & 0x00FF)
-    nnn := opcode & 0x0FFF
+	case 0x8000: // Arithmetic / Logical Group
+		switch n {
+		case 0x0: // 8XY0: Set Vx = Vy
+			c.v[x] = c.v[y]
+
+		case 0x4: // 8XY4: Set Vx = Vx + Vy, set VF = carry
+			sum := uint16(c.v[x]) + uint16(c.v[y])
+			c.v[x] = byte(sum)
+			if sum > 0xFF {
+				c.v[0xF] = 1 // Carry flag set
+			} else {
+				c.v[0xF] = 0 // Carry flag cleared
+			}
+
+		default:
+			fmt.Printf("Unhandled 0x8000 sub-opcode: 0x%X\n", opcode)
+		}
+
+	case 0xA000: // ANNN: Set Index Register I = NNN
+		c.i = nnn
+
+	default:
+		fmt.Printf("Unknown opcode: 0x%X\n", opcode)
+	}
 }
