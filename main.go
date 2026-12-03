@@ -31,3 +31,9 @@ func NewChip8() *chip8 {
 func (c *chip8) LoadROM(data []byte) {
 	copy(c.memory[0x200:], data)
 }
+
+func (c *chip8) Cycle() {
+    // FETCH: Read 2 numbers at PC and combine them into one instruction
+    opcode := uint16(c.memory[c.pc])<<8 | uint16(c.memory[c.pc+1])
+    c.pc += 2
+}
