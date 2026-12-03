@@ -36,4 +36,20 @@ func (c *chip8) Cycle() {
     // FETCH: Read 2 numbers at PC and combine them into one instruction
     opcode := uint16(c.memory[c.pc])<<8 | uint16(c.memory[c.pc+1])
     c.pc += 2
+
+
+}
+
+
+func (c *Chip8) Cycle() {
+    // FETCH
+    opcode := uint16(c.Memory[c.PC])<<8 | uint16(c.Memory[c.PC+1])
+    c.PC += 2
+
+    // DECODE
+    x   := (opcode & 0x0F00) >> 8
+    y   := (opcode & 0x00F0) >> 4
+    n   := opcode & 0x000F
+    nn  := byte(opcode & 0x00FF)
+    nnn := opcode & 0x0FFF
 }
