@@ -272,7 +272,7 @@ func TestOpcode6XNN(t *testing.T) {
 ### Phase 2: Complete Instruction Set
 - [x] `0x00E0` - CLS (Clear screen)
 - [x] `0x00EE` - RET (Return from subroutine)
-- [ ] `0x2NNN` - CALL (Call subroutine)
+- [x] `0x2NNN` - CALL (Call subroutine)
 - [ ] `0x3XNN` - SE Vx, byte (Skip if equal)
 - [ ] `0x4XNN` - SNE Vx, byte (Skip if not equal)
 - [ ] `0x5XY0` - SE Vx, Vy (Skip if equal)
