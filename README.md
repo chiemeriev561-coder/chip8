@@ -273,40 +273,40 @@ func TestOpcode6XNN(t *testing.T) {
 - [x] `0x00E0` - CLS (Clear screen)
 - [x] `0x00EE` - RET (Return from subroutine)
 - [x] `0x2NNN` - CALL (Call subroutine)
-- [ ] `0x3XNN` - SE Vx, byte (Skip if equal)
-- [ ] `0x4XNN` - SNE Vx, byte (Skip if not equal)
-- [ ] `0x5XY0` - SE Vx, Vy (Skip if equal)
-- [ ] `0x8XY1` - OR Vx, Vy
-- [ ] `0x8XY2` - AND Vx, Vy
-- [ ] `0x8XY3` - XOR Vx, Vy
-- [ ] `0x8XY5` - SUB Vx, Vy
-- [ ] `0x8XY6` - SHR Vx {, Vy}
-- [ ] `0x8XY7` - SUBN Vx, Vy
-- [ ] `0x8XYE` - SHL Vx {, Vy}
-- [ ] `0x9XY0` - SNE Vx, Vy
-- [ ] `0xBNNN` - JP V0, addr
-- [ ] `0xCXNN` - RND Vx, byte
-- [ ] `0xDXYN` - DRW Vx, Vy, nibble (Draw sprite)
-- [ ] `0xEX9E` - SKP Vx (Skip if key pressed)
-- [ ] `0xEXA1` - SKNP Vx (Skip if key not pressed)
-- [ ] `0xFX07` - LD Vx, DT
-- [ ] `0xFX0A` - LD Vx, K (Wait for key)
-- [ ] `0xFX15` - LD DT, Vx
-- [ ] `0xFX18` - LD ST, Vx
-- [ ] `0xFX1E` - ADD I, Vx
-- [ ] `0xFX29` - LD F, Vx (Font sprite)
-- [ ] `0xFX33` - LD B, Vx (BCD conversion)
-- [ ] `0xFX55` - LD [I], Vx (Store registers)
-- [ ] `0xFX65` - LD Vx, [I] (Load registers)
+- [x] `0x3XNN` - SE Vx, byte (Skip if equal)
+- [x] `0x4XNN` - SNE Vx, byte (Skip if not equal)
+- [x] `0x5XY0` - SE Vx, Vy (Skip if equal)
+- [x] `0x8XY1` - OR Vx, Vy
+- [x] `0x8XY2` - AND Vx, Vy
+- [x] `0x8XY3` - XOR Vx, Vy
+- [x] `0x8XY5` - SUB Vx, Vy
+- [x] `0x8XY6` - SHR Vx {, Vy}
+- [x] `0x8XY7` - SUBN Vx, Vy
+- [x] `0x8XYE` - SHL Vx {, Vy}
+- [x] `0x9XY0` - SNE Vx, Vy
+- [x] `0xBNNN` - JP V0, addr
+- [x] `0xCXNN` - RND Vx, byte
+- [x] `0xDXYN` - DRW Vx, Vy, nibble (Draw sprite)
+- [x] `0xEX9E` - SKP Vx (Skip if key pressed)
+- [x] `0xEXA1` - SKNP Vx (Skip if key not pressed)
+- [x] `0xFX07` - LD Vx, DT
+- [x] `0xFX0A` - LD Vx, K (Wait for key)
+- [x] `0xFX15` - LD DT, Vx
+- [x] `0xFX18` - LD ST, Vx
+- [x] `0xFX1E` - ADD I, Vx
+- [x] `0xFX29` - LD F, Vx (Font sprite)
+- [x] `0xFX33` - LD B, Vx (BCD conversion)
+- [x] `0xFX55` - LD [I], Vx (Store registers)
+- [x] `0xFX65` - LD Vx, [I] (Load registers)
 
 ### Phase 3: Timers & Display
-- [ ] Delay timer (60 Hz)
-- [ ] Sound timer (60 Hz + beep)
-- [ ] Display rendering (DRW instruction)
-- [ ] Screen clearing (CLS instruction)
+- [x] Delay timer (60 Hz)
+- [x] Sound timer (60 Hz + beep)
+- [x] Display rendering (DRW instruction)
+- [x] Screen clearing (CLS instruction)
 
 ### Phase 4: Input & Frontend
-- [ ] Keypad input handling
+- [x] Keypad input handling
 - [ ] SDL2/Ebiten/terminal frontend
 - [ ] Configurable CPU speed
 - [ ] Pause/resume/step debugging
