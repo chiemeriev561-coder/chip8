@@ -1,8 +1,10 @@
 package chip8
 
 import (
+	"encoding/gob"
 	"fmt"
 	"math/rand/v2"
+	"os"
 )
 
 type Chip8 struct {
@@ -47,8 +49,16 @@ func NewChip8() *Chip8 {
 	return c
 }
 
-func (c *Chip8) LoadROM(data []byte) {
+func (c *Chip8) LoadROM(data []byte) error {
+	maxROMSize := 4096 - 0x200
+	if len(data) > maxROMSize {
+		return fmt.Errorf("ROM too large: %d bytes (max %d bytes)", len(data), maxROMSize)
+	}
+	if len(data) == 0 {
+		return fmt.Errorf("ROM is empty")
+	}
 	copy(c.memory[0x200:], data)
+	return nil
 }
 
 func (c *Chip8) Cycle() {
@@ -264,4 +274,85 @@ func (c *Chip8) GetDisplay() [64 * 32]byte {
 
 func (c *Chip8) GetV(index byte) byte {
 	return c.v[index]
+}
+
+// State represents the complete emulator state for save/load
+type State struct {
+	Memory             [4096]byte
+	V                  [16]byte
+	I                  uint16
+	PC                 uint16
+	Stack              [16]uint16
+	SP                 byte
+	Display            [64 * 32]byte
+	Keypad             [16]bool
+	DelayTimer         byte
+	SoundTimer         byte
+	WaitingForKey      bool
+	WaitingKeyRegister byte
+}
+
+// SaveState returns the current emulator state
+func (c *Chip8) SaveState() *State {
+	return &State{
+		Memory:             c.memory,
+		V:                  c.v,
+		I:                  c.i,
+		PC:                 c.pc,
+		Stack:              c.stack,
+		SP:                 c.sp,
+		Display:            c.display,
+		Keypad:             c.keypad,
+		DelayTimer:         c.delayTimer,
+		SoundTimer:         c.soundTimer,
+		WaitingForKey:      c.waitingForKey,
+		WaitingKeyRegister: c.waitingKeyRegister,
+	}
+}
+
+// LoadState restores the emulator from a saved state
+func (c *Chip8) LoadState(state *State) {
+	c.memory = state.Memory
+	c.v = state.V
+	c.i = state.I
+	c.pc = state.PC
+	c.stack = state.Stack
+	c.sp = state.SP
+	c.display = state.Display
+	c.keypad = state.Keypad
+	c.delayTimer = state.DelayTimer
+	c.soundTimer = state.SoundTimer
+	c.waitingForKey = state.WaitingForKey
+	c.waitingKeyRegister = state.WaitingKeyRegister
+}
+
+// SaveStateToFile saves the emulator state to a file
+func (c *Chip8) SaveStateToFile(filename string) error {
+	state := c.SaveState()
+	file, err := os.Create(filename)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+
+	encoder := gob.NewEncoder(file)
+	return encoder.Encode(state)
+}
+
+// LoadStateFromFile loads the emulator state from a file
+func (c *Chip8) LoadStateFromFile(filename string) error {
+	file, err := os.Open(filename)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+
+	var state State
+	decoder := gob.NewDecoder(file)
+	if err := decoder.Decode(&state); err != nil {
+		return err
+	}
+
+	c.LoadState(&state)
+	return nil
 }

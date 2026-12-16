@@ -3,21 +3,22 @@ package main
 import (
 	"flag"
 	"fmt"
-	"github.com/victor/chip8"
 	"os"
 	"os/signal"
 	"runtime"
 	"syscall"
 	"time"
+
+	"github.com/victor/chip8"
 )
 
 type Emulator struct {
-	chip8       *chip8.Chip8
-	romData     []byte
+	chip8           *chip8.Chip8
+	romData         []byte
 	cyclesPerSecond int
-	paused      bool
-	stepMode    bool
-	running     bool
+	paused          bool
+	stepMode        bool
+	running         bool
 }
 
 func main() {
@@ -50,7 +51,10 @@ func main() {
 		running:         true,
 	}
 
-	em.chip8.LoadROM(romData)
+	if err := em.chip8.LoadROM(romData); err != nil {
+		fmt.Printf("Error loading ROM: %v\n", err)
+		os.Exit(1)
+	}
 
 	// Setup signal handling for graceful shutdown
 	sigChan := make(chan os.Signal, 1)
@@ -95,7 +99,7 @@ func (e *Emulator) debugInputHandler() {
 	for e.running {
 		var input string
 		fmt.Scanln(&input)
-		
+
 		switch input {
 		case "s":
 			e.chip8.Cycle()

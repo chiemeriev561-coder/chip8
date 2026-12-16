@@ -307,13 +307,13 @@ func TestOpcode6XNN(t *testing.T) {
 
 ### Phase 4: Input & Frontend
 - [x] Keypad input handling
-- [ ] SDL2/Ebiten/terminal frontend
-- [ ] Configurable CPU speed
-- [ ] Pause/resume/step debugging
+- [x] SDL2/Ebiten/terminal frontend
+- [x] Configurable CPU speed
+- [x] Pause/resume/step debugging
 
 ### Phase 5: Polish
-- [ ] Comprehensive test suite
-- [ ] ROM validation
+- [x] Comprehensive test suite
+- [x] ROM validation
 - [ ] Save/load state
 - [ ] Disassembler/debugger
 - [ ] Documentation website
