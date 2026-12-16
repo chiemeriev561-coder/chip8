@@ -270,7 +270,7 @@ func TestOpcode6XNN(t *testing.T) {
 - [x] Basic opcodes (JP, LD immediate, ADD immediate, LD register, ADD register, LD I)
 
 ### Phase 2: Complete Instruction Set
-- [ ] `0x00E0` - CLS (Clear screen)
+- [x] `0x00E0` - CLS (Clear screen)
 - [ ] `0x00EE` - RET (Return from subroutine)
 - [ ] `0x2NNN` - CALL (Call subroutine)
 - [ ] `0x3XNN` - SE Vx, byte (Skip if equal)

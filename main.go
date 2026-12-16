@@ -62,6 +62,9 @@ func (c *chip8) Cycle() {
 	switch opcode {
 	case 0x00E0: // CLS: Clear the display
 		c.display = [64 * 32]byte{}
+	case 0x00EE: // RET: Return from subroutine
+		c.sp--
+		c.pc = c.stack[c.sp]
 	}
 
 	if opcode&0xF000 == 0xF000 {
