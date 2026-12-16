@@ -3,14 +3,14 @@ package chip8
 import "fmt"
 
 type chip8 struct {
-	memory  [4096]byte
-	v       [16]byte
-	i       uint16
-	pc      uint16
-	stack   [16]uint16
-	sp      byte
-	display [64 * 32]byte
-	keypad  [16]bool
+	memory     [4096]byte
+	v          [16]byte
+	i          uint16
+	pc         uint16
+	stack      [16]uint16
+	sp         byte
+	display    [64 * 32]byte
+	keypad     [16]bool
 	delayTimer byte
 	soundTimer byte
 }
@@ -53,45 +53,26 @@ func (c *chip8) Cycle() {
 
 	// DECODE
 	x := (opcode & 0x0F00) >> 8
-	y := (opcode & 0x00F0) >> 4
-	n := opcode & 0x000F
+	_ = (opcode & 0x00F0) >> 4 // y - unused until more opcodes implemented
+	_ = opcode & 0x000F        // n - unused until more opcodes implemented
 	nn := byte(opcode & 0x00FF)
-	nnn := opcode & 0x0FFF
+	_ = opcode & 0x0FFF // nnn - unused until more opcodes implemented
 
 	// EXECUTE
-	switch opcode & 0xF000 {
-	case 0x1000: // 1NNN: Jump to address NNN
-		c.pc = nnn
+	if opcode&0xF000 == 0xF000 {
+		switch nn {
+		case 0x07: // FX07: Set Vx = delay timer value
+			c.v[x] = c.delayTimer
 
-	case 0x6000: // 6XNN: Set Vx = NN
-		c.v[x] = nn
+		case 0x15: // FX15: Set delay timer = Vx
+			c.delayTimer = c.v[x]
 
-	case 0x7000: // 7XNN: Set Vx = Vx + NN (carry flag unchanged)
-		c.v[x] += nn
-
-	case 0x8000: // Arithmetic / Logical Group
-		switch n {
-		case 0x0: // 8XY0: Set Vx = Vy
-			c.v[x] = c.v[y]
-
-		case 0x4: // 8XY4: Set Vx = Vx + Vy, set VF = carry
-			sum := uint16(c.v[x]) + uint16(c.v[y])
-			c.v[x] = byte(sum)
-			if sum > 0xFF {
-				c.v[0xF] = 1 // Carry flag set
-			} else {
-				c.v[0xF] = 0 // Carry flag cleared
-			}
+		case 0x18: // FX18: Set sound timer = Vx
+			c.soundTimer = c.v[x]
 
 		default:
-			fmt.Printf("Unhandled 0x8000 sub-opcode: 0x%X\n", opcode)
+			fmt.Printf("Unhandled 0xF000 sub-opcode: 0x%X\n", opcode)
 		}
-
-	case 0xA000: // ANNN: Set Index Register I = NNN
-		c.i = nnn
-
-	default:
-		fmt.Printf("Unknown opcode: 0x%X\n", opcode)
 	}
 }
 
