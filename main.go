@@ -11,6 +11,8 @@ type chip8 struct {
 	sp      byte
 	display [64 * 32]byte
 	keypad  [16]bool
+	delayTimer byte
+	soundTimer byte
 }
 
 func NewChip8() *chip8 {
@@ -90,5 +92,15 @@ func (c *chip8) Cycle() {
 
 	default:
 		fmt.Printf("Unknown opcode: 0x%X\n", opcode)
+	}
+}
+
+func (c *chip8) TickTimers() {
+	if c.delayTimer > 0 {
+		c.delayTimer--
+	}
+	if c.soundTimer > 0 {
+		c.soundTimer--
+		// Trigger buzzer / beep audio while c.soundTimer > 0
 	}
 }
