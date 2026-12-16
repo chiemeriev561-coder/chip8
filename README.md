@@ -27,14 +27,19 @@ This emulator implements the CHIP-8 virtual machine specification, allowing you 
 
 ## Features
 
-- **Complete CPU Implementation**: Fetch-decode-execute cycle for CHIP-8 instructions
+- **Complete CPU Implementation**: All 35 CHIP-8 opcodes implemented
 - **Memory Management**: 4KB memory space with fontset loading at 0x050-0x09F
 - **Registers**: 16 general-purpose 8-bit registers (V0-VF) + Index Register (I) + Program Counter (PC)
 - **Stack**: 16-level subroutine stack
-- **Display**: 64×32 monochrome display buffer
-- **Keypad**: 16-key hexadecimal keypad (0-F)
+- **Display**: 64×32 monochrome display buffer with sprite drawing
+- **Keypad**: 16-key hexadecimal keypad (0-F) with input handling
+- **Timers**: Delay timer and sound timer at 60 Hz
 - **Fontset**: Built-in 4×5 pixel font for characters 0-F
-- **ROM Loading**: Load CHIP-8 programs into memory at 0x200
+- **ROM Loading**: Load CHIP-8 programs into memory at 0x200 with validation
+- **State Management**: Save and load emulator state to/from files
+- **Disassembler**: Convert opcodes to human-readable mnemonics
+- **CLI Frontend**: Terminal-based emulator with configurable speed and debug mode
+- **Comprehensive Tests**: Full test suite for all opcodes and functionality
 
 ## Architecture
 
@@ -93,7 +98,30 @@ go mod tidy
 
 ## Usage
 
-### Basic Example
+### Running the CLI Emulator
+
+```bash
+# Build the emulator
+go build ./cmd/chip8
+
+# Run a ROM with default settings (500 cycles/sec)
+./chip8 -rom path/to/rom.ch8
+
+# Run with custom speed
+./chip8 -rom path/to/rom.ch8 -speed 700
+
+# Run in debug mode with step/pause controls
+./chip8 -rom path/to/rom.ch8 -debug
+```
+
+#### Debug Mode Commands
+
+- `s` - Step through one instruction
+- `p` - Pause/resume execution
+- `r` - Run continuously
+- `q` - Quit emulator
+
+### Library Usage
 
 ```go
 package main
@@ -114,31 +142,42 @@ func main() {
         fmt.Printf("Failed to load ROM: %v\n", err)
         return
     }
-    c8.LoadROM(romData)
+    if err := c8.LoadROM(romData); err != nil {
+        fmt.Printf("Invalid ROM: %v\n", err)
+        return
+    }
 
     // Run the emulation loop
     for {
         c8.Cycle()
-        // Add timing control (typically 500-700 Hz for CPU)
-        // Add display rendering
-        // Add keypad input handling
+        c8.TickTimers() // Update timers at 60 Hz
+        // Add display rendering using c8.GetDisplay()
+        // Add keypad input handling using c8.KeyPressed() / c8.KeyReleased()
     }
 }
 ```
 
-### Running the Emulator
-
-Currently, the core emulation logic is implemented. To run actual games, you'll need to:
-
-1. Implement a display renderer (SDL2, Ebiten, or terminal-based)
-2. Add keyboard input handling for the 16-key keypad
-3. Add timing control for CPU cycles (typically ~500-700 Hz)
-4. Implement timer registers (delay timer and sound timer at 60 Hz)
-
-Example with [Ebiten](https://ebiten.org/):
+### State Management
 
 ```go
-// See examples/ebiten/main.go for a complete implementation
+// Save emulator state to file
+c8.SaveStateToFile("save.state")
+
+// Load emulator state from file
+c8.LoadStateFromFile("save.state")
+```
+
+### Disassembly
+
+```go
+// Disassemble a single opcode
+mnemonic := chip8.Disassemble(0x6142) // Returns "LD V1, 0x42"
+
+// Disassemble a range of memory
+instructions := c8.DisassembleMemory(0x200, 0x300)
+for _, instr := range instructions {
+    fmt.Println(instr)
+}
 ```
 
 ## CHIP-8 Technical Reference
@@ -160,64 +199,94 @@ Second byte: High nibble = Y register, Low nibble = N/NN/NNN
 
 ## Implemented Opcodes
 
-| Opcode | Instruction | Description | Status |
-|--------|-------------|-------------|--------|
-| `0x1NNN` | `JP addr` | Jump to address NNN | ✅ |
-| `0x6XNN` | `LD Vx, byte` | Set Vx = NN | ✅ |
-| `0x7XNN` | `ADD Vx, byte` | Set Vx = Vx + NN | ✅ |
-| `0x8XY0` | `LD Vx, Vy` | Set Vx = Vy | ✅ |
-| `0x8XY4` | `ADD Vx, Vy` | Set Vx = Vx + Vy, VF = carry | ✅ |
-| `0xANNN` | `LD I, addr` | Set I = NNN | ✅ |
+All 35 CHIP-8 opcodes are implemented:
 
-### Opcode Details
-
-#### `0x1NNN` - Jump to address NNN
-Sets the program counter to `NNN`.
-
-#### `0x6XNN` - Load immediate
-Sets register `Vx` to value `NN`.
-
-#### `0x7XNN` - Add immediate
-Adds value `NN` to register `Vx`. Does not affect carry flag (VF).
-
-#### `0x8XY0` - Load register
-Sets register `Vx` to the value of register `Vy`.
-
-#### `0x8XY4` - Add register
-Adds `Vy` to `Vx`. Sets `VF` to 1 if there's a carry (result > 255), 0 otherwise.
-
-#### `0xANNN` - Load index register
-Sets index register `I` to address `NNN`.
+| Opcode | Instruction | Description |
+|--------|-------------|-------------|
+| `0x00E0` | `CLS` | Clear the display |
+| `0x00EE` | `RET` | Return from subroutine |
+| `0x1NNN` | `JP addr` | Jump to address NNN |
+| `0x2NNN` | `CALL addr` | Call subroutine at NNN |
+| `0x3XNN` | `SE Vx, byte` | Skip if Vx == NN |
+| `0x4XNN` | `SNE Vx, byte` | Skip if Vx != NN |
+| `0x5XY0` | `SE Vx, Vy` | Skip if Vx == Vy |
+| `0x6XNN` | `LD Vx, byte` | Set Vx = NN |
+| `0x7XNN` | `ADD Vx, byte` | Set Vx = Vx + NN |
+| `0x8XY0` | `LD Vx, Vy` | Set Vx = Vy |
+| `0x8XY1` | `OR Vx, Vy` | Set Vx = Vx OR Vy |
+| `0x8XY2` | `AND Vx, Vy` | Set Vx = Vx AND Vy |
+| `0x8XY3` | `XOR Vx, Vy` | Set Vx = Vx XOR Vy |
+| `0x8XY4` | `ADD Vx, Vy` | Set Vx = Vx + Vy, VF = carry |
+| `0x8XY5` | `SUB Vx, Vy` | Set Vx = Vx - Vy, VF = NOT borrow |
+| `0x8XY6` | `SHR Vx` | Set Vx = Vx >> 1, VF = LSB |
+| `0x8XY7` | `SUBN Vx, Vy` | Set Vx = Vy - Vx, VF = NOT borrow |
+| `0x8XYE` | `SHL Vx` | Set Vx = Vx << 1, VF = MSB |
+| `0x9XY0` | `SNE Vx, Vy` | Skip if Vx != Vy |
+| `0xANNN` | `LD I, addr` | Set I = NNN |
+| `0xBNNN` | `JP V0, addr` | Jump to NNN + V0 |
+| `0xCXNN` | `RND Vx, byte` | Set Vx = random AND NN |
+| `0xDXYN` | `DRW Vx, Vy, nibble` | Draw sprite at Vx, Vy |
+| `0xEX9E` | `SKP Vx` | Skip if key Vx pressed |
+| `0xEXA1` | `SKNP Vx` | Skip if key Vx not pressed |
+| `0xFX07` | `LD Vx, DT` | Set Vx = delay timer |
+| `0xFX0A` | `LD Vx, K` | Wait for key press |
+| `0xFX15` | `LD DT, Vx` | Set delay timer = Vx |
+| `0xFX18` | `LD ST, Vx` | Set sound timer = Vx |
+| `0xFX1E` | `ADD I, Vx` | Set I = I + Vx |
+| `0xFX29` | `LD F, Vx` | Set I = sprite location |
+| `0xFX33` | `LD B, Vx` | Store BCD of Vx |
+| `0xFX55` | `LD [I], Vx` | Store registers V0-Vx |
+| `0xFX65` | `LD Vx, [I]` | Load registers V0-Vx |
 
 ## Project Structure
 
 ```
 chip8/
-├── go.mod          # Go module definition
-├── main.go         # Core CHIP-8 implementation
-└── README.md       # This file
+├── go.mod              # Go module definition
+├── chip8.go            # Core CHIP-8 implementation
+├── disassembler.go     # Opcode disassembler
+├── chip8_test.go       # Comprehensive test suite
+├── cmd/
+│   └── chip8/
+│       └── main.go     # CLI frontend
+└── README.md           # This file
 ```
 
 ### Core Types
 
 ```go
-type chip8 struct {
-    memory  [4096]byte      // 4KB memory
-    v       [16]byte        // V0-VF registers
-    i       uint16          // Index register
-    pc      uint16          // Program counter
-    stack   [16]uint16      // Call stack
-    sp      byte            // Stack pointer
-    display [64 * 32]byte   // Display buffer (64x32)
-    keypad  [16]bool        // Keypad state (0-F)
+type Chip8 struct {
+    memory     [4096]byte      // 4KB memory
+    v          [16]byte        // V0-VF registers
+    i          uint16          // Index register
+    pc         uint16          // Program counter
+    stack      [16]uint16      // Call stack
+    sp         byte            // Stack pointer
+    display    [64 * 32]byte   // Display buffer (64x32)
+    keypad     [16]bool        // Keypad state (0-F)
+    delayTimer byte            // Delay timer
+    soundTimer byte            // Sound timer
+    waitingForKey      bool    // Waiting for key press
+    waitingKeyRegister byte   // Register to store key in
 }
 ```
 
 ### Methods
 
-- `NewChip8() *chip8` - Creates and initializes a new CHIP-8 instance
-- `LoadROM(data []byte)` - Loads ROM data into memory starting at 0x200
+- `NewChip8() *Chip8` - Creates and initializes a new CHIP-8 instance
+- `LoadROM(data []byte) error` - Loads ROM data into memory starting at 0x200 with validation
 - `Cycle()` - Executes a single fetch-decode-execute cycle
+- `TickTimers()` - Decrements delay and sound timers (call at 60 Hz)
+- `KeyPressed(key byte)` - Handle key press event
+- `KeyReleased(key byte)` - Handle key release event
+- `GetPC() uint16` - Get current program counter
+- `GetDisplay() [64 * 32]byte` - Get display buffer
+- `GetV(index byte) byte` - Get register value
+- `SaveState() *State` - Get current emulator state
+- `LoadState(state *State)` - Restore emulator from state
+- `SaveStateToFile(filename string) error` - Save state to file
+- `LoadStateFromFile(filename string) error` - Load state from file
+- `DisassembleMemory(start, end uint16) []string` - Disassemble memory range
 
 ## Building
 
@@ -237,28 +306,26 @@ go vet ./...
 
 ## Testing
 
-Currently, the project has no automated tests. Planned test coverage:
+The project includes a comprehensive test suite covering all opcodes and functionality:
 
-- [ ] Unit tests for each opcode
-- [ ] Integration tests with known ROMs
-- [ ] Display output verification
-- [ ] Timer accuracy tests
-- [ ] Keypad input tests
+```bash
+# Run all tests
+go test ./...
 
-Example test structure:
+# Run tests with coverage
+go test -cover ./...
 
-```go
-func TestOpcode6XNN(t *testing.T) {
-    c8 := NewChip8()
-    // Manually set up opcode 0x6142 (LD V1, 0x42)
-    c8.memory[0x200] = 0x61
-    c8.memory[0x201] = 0x42
-    c8.Cycle()
-    if c8.v[1] != 0x42 {
-        t.Errorf("Expected V1=0x42, got 0x%X", c8.v[1])
-    }
-}
+# Run tests with verbose output
+go test -v ./...
 ```
+
+Test coverage includes:
+- [x] Unit tests for each opcode
+- [x] ROM validation tests
+- [x] Timer tests
+- [x] Keypad input tests
+- [x] State save/load tests
+- [x] Register operations tests
 
 ## Roadmap
 
@@ -314,8 +381,8 @@ func TestOpcode6XNN(t *testing.T) {
 ### Phase 5: Polish
 - [x] Comprehensive test suite
 - [x] ROM validation
-- [ ] Save/load state
-- [ ] Disassembler/debugger
+- [x] Save/load state
+- [x] Disassembler/debugger
 - [ ] Documentation website
 
 ## References

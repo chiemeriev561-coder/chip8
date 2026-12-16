@@ -82,6 +82,10 @@ func (c *Chip8) Cycle() {
 		c.pc = c.stack[c.sp]
 	}
 
+	if opcode&0xF000 == 0x1000 { // 1NNN: JP addr - Jump to address NNN
+		c.pc = nnn
+	}
+
 	if opcode&0xF000 == 0x2000 { // CALL: Call subroutine at NNN
 		c.stack[c.sp] = c.pc
 		c.sp++
