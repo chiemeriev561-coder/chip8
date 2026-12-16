@@ -56,7 +56,7 @@ func (c *chip8) Cycle() {
 	_ = (opcode & 0x00F0) >> 4 // y - unused until more opcodes implemented
 	_ = opcode & 0x000F        // n - unused until more opcodes implemented
 	nn := byte(opcode & 0x00FF)
-	_ = opcode & 0x0FFF // nnn - unused until more opcodes implemented
+	nnn := opcode & 0x0FFF
 
 	// EXECUTE
 	switch opcode {
@@ -65,6 +65,12 @@ func (c *chip8) Cycle() {
 	case 0x00EE: // RET: Return from subroutine
 		c.sp--
 		c.pc = c.stack[c.sp]
+	}
+
+	if opcode&0xF000 == 0x2000 { // CALL: Call subroutine at NNN
+		c.stack[c.sp] = c.pc
+		c.sp++
+		c.pc = nnn
 	}
 
 	if opcode&0xF000 == 0xF000 {
