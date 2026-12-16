@@ -59,6 +59,11 @@ func (c *chip8) Cycle() {
 	_ = opcode & 0x0FFF // nnn - unused until more opcodes implemented
 
 	// EXECUTE
+	switch opcode {
+	case 0x00E0: // CLS: Clear the display
+		c.display = [64 * 32]byte{}
+	}
+
 	if opcode&0xF000 == 0xF000 {
 		switch nn {
 		case 0x07: // FX07: Set Vx = delay timer value
